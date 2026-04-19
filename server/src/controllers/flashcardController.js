@@ -5,6 +5,7 @@ import {
 
 const MIN_TOPIC_LENGTH = 3;
 const MAX_TOPIC_LENGTH = 80;
+const LETTER_REGEX = /[a-zA-Z]/;
 
 function validateTopic(topic) {
   if (typeof topic !== "string") {
@@ -27,6 +28,20 @@ function validateTopic(topic) {
     const error = new Error(
       `Topic must be ${MAX_TOPIC_LENGTH} characters or fewer.`,
     );
+    error.status = 400;
+    throw error;
+  }
+
+  if (!LETTER_REGEX.test(trimmedTopic)) {
+    const error = new Error("Topic must contain letters.");
+    error.status = 400;
+    throw error;
+  }
+
+  const lettersOnly = trimmedTopic.replace(/[^a-zA-Z]/g, "");
+
+  if (lettersOnly.length < 2) {
+    const error = new Error("Topic is not valid. Please enter a real topic.");
     error.status = 400;
     throw error;
   }
@@ -62,12 +77,12 @@ export async function getGeminiTest(req, res) {
 
 export async function postGenerate(req, res) {
   const topic = validateTopic(req.body?.topic);
-  const cards = await generateFlashcards(topic);
+  const result = await generateFlashcards(topic);
 
   res.json({
     success: true,
-    topic,
-    count: cards.length,
-    cards,
+    topic: result.topic,
+    cards: result.cards,
+    cached: result.cached,
   });
 }

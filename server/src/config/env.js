@@ -26,4 +26,5 @@ export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV?.trim() || "development",
   port: parsePort(process.env.PORT),
   geminiApiKey: readRequiredEnv("GEMINI_API_KEY"),
+  cacheTtlMs: 15 * 60 * 1000,
 });

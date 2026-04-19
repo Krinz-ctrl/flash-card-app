@@ -37,7 +37,9 @@ export function extractGeminiText(result) {
 
 export function parseGeminiFlashcards(rawText, expectedCount = 3) {
   if (!rawText || typeof rawText !== "string") {
-    throw new Error("Gemini returned an empty response");
+    const error = new Error("Gemini returned an empty response");
+    error.status = 502;
+    throw error;
   }
 
   const fencedMatch = rawText.match(CODE_BLOCK_REGEX);
@@ -46,21 +48,34 @@ export function parseGeminiFlashcards(rawText, expectedCount = 3) {
   const endIndex = candidateText.lastIndexOf("]");
 
   if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) {
-    throw new Error("Gemini did not return a JSON array");
+    const error = new Error("Gemini did not return a valid JSON array");
+    error.status = 502;
+    throw error;
+  }
+  let parsed;
+
+  try {
+    parsed = JSON.parse(candidateText.slice(startIndex, endIndex + 1));
+  } catch {
+    const error = new Error("Gemini returned invalid JSON");
+    error.status = 502;
+    throw error;
   }
 
-  const parsed = JSON.parse(candidateText.slice(startIndex, endIndex + 1));
-
   if (!Array.isArray(parsed)) {
-    throw new Error("Gemini response was not an array");
+    const error = new Error("Gemini response was not an array");
+    error.status = 502;
+    throw error;
   }
 
   const flashcards = parsed.map(normalizeFlashcard).filter(Boolean);
 
   if (flashcards.length !== expectedCount) {
-    throw new Error(
+    const error = new Error(
       `Gemini returned ${flashcards.length} valid flashcards; expected ${expectedCount}`,
     );
+    error.status = 502;
+    throw error;
   }
 
   return flashcards;
